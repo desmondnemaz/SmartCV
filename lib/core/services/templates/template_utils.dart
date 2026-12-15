@@ -129,7 +129,9 @@ class TemplateUtils {
                       ],
                     ));
                   } else {
-                    widgets.add(richText);
+                    widgets.add(
+                      pw.SizedBox(width: double.infinity, child: richText),
+                    );
                   }
                 } else if (widgets.isNotEmpty) {
                   // Empty line (extra newline)
@@ -152,7 +154,15 @@ class TemplateUtils {
 
       // Add any leftover spans
       if (currentSpans.isNotEmpty) {
-        widgets.add(pw.RichText(text: pw.TextSpan(children: currentSpans), textAlign: alignment));
+        widgets.add(
+          pw.SizedBox(
+            width: double.infinity,
+            child: pw.RichText(
+              text: pw.TextSpan(children: currentSpans),
+              textAlign: alignment,
+            ),
+          ),
+        );
       }
 
       return widgets.isEmpty ? [pw.SizedBox()] : widgets;
@@ -185,11 +195,25 @@ class TemplateUtils {
       selectedFont = italic;
     }
 
+    PdfColor? textColor;
+    final colorValue = attr?['color'];
+    if (colorValue is String && colorValue.isNotEmpty) {
+      final hex = colorValue.replaceFirst('#', '');
+      if (hex.length == 6) {
+        final parsed = int.tryParse('FF$hex', radix: 16);
+        if (parsed != null) textColor = PdfColor.fromInt(parsed);
+      } else if (hex.length == 8) {
+        final parsed = int.tryParse(hex, radix: 16);
+        if (parsed != null) textColor = PdfColor.fromInt(parsed);
+      }
+    }
+
     return pw.TextSpan(
       text: text,
       style: pw.TextStyle(
         fontSize: bodySize,
         font: selectedFont,
+        color: textColor,
         decoration: isUnderline ? pw.TextDecoration.underline : null,
         lineSpacing: bodySize * (lh - 1.0),
       ),

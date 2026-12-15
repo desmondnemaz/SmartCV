@@ -117,7 +117,7 @@ class _DebouncedCoverLetterPreviewState extends State<DebouncedCoverLetterPrevie
               const Spacer(),
               // Primary Actions
               _buildPrimaryActionButton(
-                icon: Icons.file_download,
+                icon: Icons.download_rounded,
                 label: 'Download',
                 color: Colors.blue.shade700,
                 onPressed: () async {
@@ -442,13 +442,14 @@ class _DebouncedCoverLetterPreviewState extends State<DebouncedCoverLetterPrevie
   }) {
     return ElevatedButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon, size: 18),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+      icon: Icon(icon, size: 16),
+      label: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         elevation: 0,
       ),
     );

@@ -18,7 +18,8 @@ class ProfessionalSummarySection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.description),
+          leading: const Icon(Icons.description_outlined),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.professionalSummary,
             isVisibleOnCv: titles.showProfessionalSummary,
@@ -28,7 +29,7 @@ class ProfessionalSummarySection extends StatelessWidget {
                 titles.copyWith(showProfessionalSummary: !titles.showProfessionalSummary)),
             onSectionRemoved: () => provider.removeSection('professionalSummary'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             const Text('Summary',
                 style: TextStyle(fontSize: 12, color: Colors.blueGrey, fontWeight: FontWeight.bold)),
@@ -36,8 +37,9 @@ class ProfessionalSummarySection extends StatelessWidget {
             RichTextEditorField(
               key: const ValueKey('professionalSummary'),
               initialValue: summary,
-              height: 150,
+              height: 160,
               placeholder: 'Write your professional summary...',
+              modalTitle: titles.professionalSummary,
               onChanged: (val) {
                 final info = provider.cvData.personalInfo;
                 provider.updatePersonalInfo(PersonalInfo(

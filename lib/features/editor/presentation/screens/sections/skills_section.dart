@@ -17,7 +17,8 @@ class SkillsSection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.star),
+          leading: const Icon(Icons.star_outline_rounded),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.skills,
             isVisibleOnCv: titles.showSkills,
@@ -27,7 +28,7 @@ class SkillsSection extends StatelessWidget {
                 titles.copyWith(showSkills: !titles.showSkills)),
             onSectionRemoved: () => provider.removeSection('skills'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             Column(
               children: [

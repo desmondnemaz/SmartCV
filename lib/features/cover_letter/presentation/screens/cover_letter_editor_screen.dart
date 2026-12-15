@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import 'package:smartcv_builder/core/services/pdf_service.dart';
 import 'package:smartcv_builder/core/utils/responsive.dart';
 import 'package:smartcv_builder/features/cover_letter/presentation/providers/cover_letter_provider.dart';
 import 'package:smartcv_builder/features/editor/presentation/providers/cv_provider.dart';
 import 'package:smartcv_builder/features/cover_letter/presentation/components/cover_letter_preview_section.dart';
+import 'package:smartcv_builder/features/editor/presentation/components/mobile_save_sheet.dart';
+import 'package:smartcv_builder/features/editor/presentation/components/resizable_split_view.dart';
 import 'package:smartcv_builder/features/editor/presentation/components/rich_text_editor_field.dart';
 
 class CoverLetterEditorScreen extends StatefulWidget {
@@ -161,9 +165,12 @@ class _CoverLetterEditorScreenState extends State<CoverLetterEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(cl.pdfFileName.isEmpty ? 'Cover Letter Editor' : cl.pdfFileName),
+          centerTitle: false,
+          titleSpacing: 0,
+          title: _buildAppBarTitle(context, cl.pdfFileName),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back_rounded),
+            tooltip: 'Back to Dashboard',
             onPressed: () async {
               final shouldLeave = await _confirmLeaveEditor(context);
               if (shouldLeave && context.mounted) {
@@ -173,36 +180,91 @@ class _CoverLetterEditorScreenState extends State<CoverLetterEditorScreen> {
           ),
           actions: [
             if (!Responsive.isDesktop(context))
-              IconButton(
-                icon: const Icon(Icons.picture_as_pdf),
-                onPressed: () => _showMobilePreview(context),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: TextButton.icon(
+                  onPressed: () => _showMobilePreview(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.visibility_outlined, size: 16),
+                  label: const Text(
+                    'Preview',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
-            IconButton(
-              icon: const Icon(Icons.save),
-              onPressed: () {
-                clProv.saveCurrentCoverLetter();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Cover Letter saved successfully'), duration: Duration(seconds: 1)),
-                );
-              },
+            const SizedBox(width: 8),
+            Padding(
+              padding: EdgeInsets.only(
+                top: 10,
+                bottom: 10,
+                right: Responsive.isDesktop(context) ? 12 : 10,
+              ),
+              child: TextButton.icon(
+                icon: const Icon(Icons.save_outlined, size: 16),
+                label: const Text(
+                  'Save',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.16),
+                  minimumSize: const Size(0, 36),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isDesktop(context) ? 14 : 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () {
+                  void saveDraft() {
+                    clProv.saveCurrentCoverLetter();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Cover Letter saved successfully'),
+                        duration: Duration(seconds: 1),
+                      ),
+                    );
+                  }
+
+                  if (Responsive.isDesktop(context)) {
+                    saveDraft();
+                  } else {
+                    showMobileSaveExportSheet(
+                      context: context,
+                      documentType: 'Cover Letter',
+                      onSaveDraft: saveDraft,
+                      onDownloadPdf: () async {
+                        final bytes = await PDFService.generateCoverLetter(cl);
+                        final name = cl.pdfFileName.isNotEmpty
+                            ? cl.pdfFileName
+                            : 'My_Cover_Letter';
+                        await Printing.sharePdf(
+                          bytes: bytes,
+                          filename: '$name.pdf',
+                        );
+                      },
+                    );
+                  }
+                },
+              ),
             ),
           ],
         ),
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 2,
-              child: _buildEditorForm(clProv),
-            ),
-            if (Responsive.isDesktop(context)) const VerticalDivider(width: 1),
-            if (Responsive.isDesktop(context))
-              Expanded(
-                flex: 3,
-                child: DebouncedCoverLetterPreview(data: cl),
-              ),
-          ],
-        ),
+        body: Responsive.isDesktop(context)
+            ? ResizableSplitView(
+                left: _buildEditorForm(clProv),
+                right: DebouncedCoverLetterPreview(data: cl),
+              )
+            : _buildEditorForm(clProv),
       ),
     );
   }
@@ -211,18 +273,21 @@ class _CoverLetterEditorScreenState extends State<CoverLetterEditorScreen> {
     final cl = clProv.coverLetterData;
     final cvProv = context.watch<CVProvider>();
     final savedCVs = cvProv.savedCVs;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          // 1. Header Section
-          _buildExpansionTile(
-            title: 'Header',
-            icon: Icons.badge,
-            isSynced: cl.linkedCvId != null,
+    return Container(
+      color: isDark ? const Color(0xFF14161B) : const Color(0xFFF4F6FA),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            // 1. Header Section
+            _buildExpansionTile(
+              title: 'Header',
+              icon: Icons.badge_outlined,
+              isSynced: cl.linkedCvId != null,
             children: [
               TextField(
                 controller: _pdfFileNameCtrl,
@@ -320,12 +385,12 @@ class _CoverLetterEditorScreenState extends State<CoverLetterEditorScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // 2. Personal Information Section
           _buildExpansionTile(
             title: 'Personal Information',
-            icon: Icons.person,
+            icon: Icons.person_outline_rounded,
             isSynced: cl.linkedCvId != null,
             children: [
               if (cl.linkedCvId != null)
@@ -372,25 +437,128 @@ class _CoverLetterEditorScreenState extends State<CoverLetterEditorScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
           // 3. Letter Body Section
           _buildExpansionTile(
             title: 'Letter Body',
-            icon: Icons.edit_note,
+            icon: Icons.edit_note_rounded,
             initiallyExpanded: true,
             children: [
               RichTextEditorField(
                 initialValue: cl.body,
                 placeholder: 'Write your professional cover letter here...',
-                height: 450,
+                height: 260,
+                modalTitle: 'Letter Body',
                 onChanged: (bodyJson) {
                   clProv.updateBody(bodyJson);
                 },
               ),
             ],
           ),
-          const SizedBox(height: 16),
+        ],
+      ),
+    ),
+    );
+  }
+
+  Widget _buildAppBarTitle(BuildContext context, String fileName) {
+    if (Responsive.isMobile(context)) {
+      return InkWell(
+        onTap: () => _showFileNameDialog(context, fileName),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  fileName.isEmpty ? 'My Cover Letter' : fileName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.edit_outlined, size: 15, color: Colors.white70),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        const Icon(Icons.mail_outline_rounded, size: 19, color: Colors.white70),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 280,
+          child: TextField(
+            controller: _pdfFileNameCtrl,
+            cursorColor: Colors.white,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.white54, width: 1.2),
+              ),
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.12),
+              suffixIcon: const Icon(Icons.edit_outlined, size: 15, color: Colors.white60),
+              suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              hintText: 'My Cover Letter',
+              hintStyle: const TextStyle(color: Colors.white60),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showFileNameDialog(BuildContext context, String currentName) {
+    final clProv = context.read<CoverLetterProvider>();
+    final controller = TextEditingController(text: currentName);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename Cover Letter'),
+        content: TextFormField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'File Name',
+            hintText: 'e.g. Software Engineer Cover Letter',
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final trimmed = controller.text.trim();
+              clProv.updatePdfFileName(trimmed);
+              _pdfFileNameCtrl.text = trimmed;
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
@@ -404,26 +572,60 @@ class _CoverLetterEditorScreenState extends State<CoverLetterEditorScreen> {
     bool initiallyExpanded = false,
   }) {
     final primaryColor = Theme.of(context).colorScheme.primary;
-    return ExpansionTile(
-      initiallyExpanded: initiallyExpanded,
-      leading: Icon(icon, color: isSynced ? primaryColor : null),
-      title: Row(
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: isSynced ? primaryColor : null,
-            ),
-          ),
-          if (isSynced) ...[
-            const SizedBox(width: 8),
-            Icon(Icons.link, size: 16, color: primaryColor),
-          ],
-        ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2128) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.grey.shade800 : const Color(0xFFE4E8F0),
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
-      childrenPadding: const EdgeInsets.all(16),
-      expandedAlignment: Alignment.topLeft,
-      children: children,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+            initiallyExpanded: initiallyExpanded,
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            expandedAlignment: Alignment.topLeft,
+            leading: Icon(icon, color: isSynced ? primaryColor : null),
+            title: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.5,
+                      color: isSynced ? primaryColor : null,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (isSynced) ...[
+                  const SizedBox(width: 8),
+                  Icon(Icons.link_rounded, size: 16, color: primaryColor),
+                ],
+              ],
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            children: children,
+          ),
+        ),
+      ),
+    ),
     );
   }
 

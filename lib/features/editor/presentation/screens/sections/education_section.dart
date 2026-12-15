@@ -18,7 +18,8 @@ class EducationSection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.school),
+          leading: const Icon(Icons.school_outlined),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.education,
             isVisibleOnCv: titles.showEducation,
@@ -28,7 +29,7 @@ class EducationSection extends StatelessWidget {
                 titles.copyWith(showEducation: !titles.showEducation)),
             onSectionRemoved: () => provider.removeSection('education'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             Column(
               children: [
@@ -104,8 +105,9 @@ class EducationSection extends StatelessWidget {
                           RichTextEditorField(
                             key: ValueKey('edu_$index'),
                             initialValue: ed.description,
-                            height: 120,
+                            height: 130,
                             placeholder: 'Describe your studies...',
+                            modalTitle: ed.degree.isNotEmpty ? ed.degree : 'Education Description',
                             onChanged: (val) {
                               ed.description = val;
                               provider.updateEducation(index, ed);

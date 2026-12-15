@@ -17,7 +17,8 @@ class ReferencesSection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.people),
+          leading: const Icon(Icons.people_outline_rounded),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.references,
             isVisibleOnCv: titles.showReferences,
@@ -27,7 +28,7 @@ class ReferencesSection extends StatelessWidget {
                 titles.copyWith(showReferences: !titles.showReferences)),
             onSectionRemoved: () => provider.removeSection('references'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             Column(
               children: [

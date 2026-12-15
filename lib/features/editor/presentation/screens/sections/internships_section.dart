@@ -18,7 +18,8 @@ class InternshipsSection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.history_edu),
+          leading: const Icon(Icons.history_edu_outlined),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.internships,
             isVisibleOnCv: titles.showInternships,
@@ -28,7 +29,7 @@ class InternshipsSection extends StatelessWidget {
                 titles.copyWith(showInternships: !titles.showInternships)),
             onSectionRemoved: () => provider.removeSection('internships'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             Column(
               children: [
@@ -104,8 +105,9 @@ class InternshipsSection extends StatelessWidget {
                           RichTextEditorField(
                             key: ValueKey('int_$index'),
                             initialValue: internship.description,
-                            height: 120,
+                            height: 130,
                             placeholder: 'Describe your internship...',
+                            modalTitle: internship.position.isNotEmpty ? internship.position : 'Internship Description',
                             onChanged: (val) {
                               internship.description = val;
                               provider.updateInternship(index, internship);

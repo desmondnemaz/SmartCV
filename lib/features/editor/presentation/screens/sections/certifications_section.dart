@@ -18,7 +18,8 @@ class CertificationsSection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.verified),
+          leading: const Icon(Icons.verified_outlined),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.certifications,
             isVisibleOnCv: titles.showCertifications,
@@ -28,7 +29,7 @@ class CertificationsSection extends StatelessWidget {
                 titles.copyWith(showCertifications: !titles.showCertifications)),
             onSectionRemoved: () => provider.removeSection('certifications'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             Column(
               children: [
@@ -96,8 +97,9 @@ class CertificationsSection extends StatelessWidget {
                           RichTextEditorField(
                             key: ValueKey('cert_$index'),
                             initialValue: cert.description,
-                            height: 100,
+                            height: 110,
                             placeholder: 'Additional details...',
+                            modalTitle: cert.title.isNotEmpty ? cert.title : 'Certification Details',
                             onChanged: (val) { cert.description = val; provider.updateCertification(index, cert); },
                           ),
                         ],

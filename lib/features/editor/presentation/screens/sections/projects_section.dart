@@ -18,7 +18,8 @@ class ProjectsSection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.rocket_launch),
+          leading: const Icon(Icons.rocket_launch_outlined),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.projects,
             isVisibleOnCv: titles.showProjects,
@@ -28,7 +29,7 @@ class ProjectsSection extends StatelessWidget {
                 titles.copyWith(showProjects: !titles.showProjects)),
             onSectionRemoved: () => provider.removeSection('projects'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             Column(
               children: [
@@ -91,8 +92,9 @@ class ProjectsSection extends StatelessWidget {
                           RichTextEditorField(
                             key: ValueKey('proj_$index'),
                             initialValue: project.description,
-                            height: 120,
+                            height: 130,
                             placeholder: 'Describe your project...',
+                            modalTitle: project.title.isNotEmpty ? project.title : 'Project Description',
                             onChanged: (val) { project.description = val; provider.updateProject(index, project); },
                           ),
                         ],

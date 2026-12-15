@@ -64,10 +64,21 @@ class CoverLetterProvider with ChangeNotifier {
     await _notifyAndSave();
   }
 
+  String _generateDefaultCoverLetterName() {
+    const base = 'My Cover Letter';
+    final existing = _savedCoverLetters.map((c) => c.pdfFileName).toSet();
+    if (!existing.contains(base)) return base;
+    int count = 2;
+    while (existing.contains('$base ($count)')) {
+      count++;
+    }
+    return '$base ($count)';
+  }
+
   void createNewCoverLetter() {
     _coverLetterData = CoverLetterData(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      pdfFileName: 'Cover_Letter_${DateTime.now().millisecondsSinceEpoch}',
+      pdfFileName: _generateDefaultCoverLetterName(),
     );
     _notifyAndSave();
   }

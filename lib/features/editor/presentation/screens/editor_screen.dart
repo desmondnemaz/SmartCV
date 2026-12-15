@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import 'package:smartcv_builder/core/services/pdf_service.dart';
 import 'package:smartcv_builder/features/editor/presentation/providers/cv_provider.dart';
 import 'package:smartcv_builder/core/utils/responsive.dart';
 import 'package:smartcv_builder/core/models/cv_data.dart';
 
+import 'package:smartcv_builder/features/editor/presentation/components/mobile_save_sheet.dart';
 import 'package:smartcv_builder/features/editor/presentation/components/preview_section.dart';
+import 'package:smartcv_builder/features/editor/presentation/components/resizable_split_view.dart';
 import 'sections/experience_section.dart';
 import 'sections/education_section.dart';
 import 'sections/skills_section.dart';
@@ -244,9 +248,11 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          centerTitle: false,
+          titleSpacing: 0,
           title: _buildAppBarTitle(context),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back_rounded),
             tooltip: 'Back to Dashboard',
             onPressed: () async {
               final shouldLeave = await _confirmLeaveEditor(context);
@@ -257,94 +263,197 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
           ),
           actions: [
             if (!Responsive.isDesktop(context))
-              IconButton(
-                icon: const Icon(Icons.picture_as_pdf),
-                onPressed: () => _showMobilePreview(context),
-              ),
-            IconButton(
-              icon: const Icon(Icons.save),
-              tooltip: 'Save CV',
-              onPressed: () {
-                context.read<CVProvider>().updatePdfFileName(_pdfFileNameCtrl.text);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('CV saved successfully'),
-                    duration: Duration(seconds: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: TextButton.icon(
+                  onPressed: () => _showMobilePreview(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                );
-              },
+                  icon: const Icon(Icons.visibility_outlined, size: 16),
+                  label: const Text(
+                    'Preview',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: EdgeInsets.only(
+                top: 10,
+                bottom: 10,
+                right: Responsive.isDesktop(context) ? 12 : 10,
+              ),
+              child: TextButton.icon(
+                icon: const Icon(Icons.save_outlined, size: 16),
+                label: const Text(
+                  'Save',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.16),
+                  minimumSize: const Size(0, 36),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.isDesktop(context) ? 14 : 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () {
+                  final provider = context.read<CVProvider>();
+                  void saveDraft() {
+                    provider.updatePdfFileName(_pdfFileNameCtrl.text);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('CV saved successfully'),
+                        duration: Duration(seconds: 1),
+                      ),
+                    );
+                  }
+
+                  if (Responsive.isDesktop(context)) {
+                    saveDraft();
+                  } else {
+                    showMobileSaveExportSheet(
+                      context: context,
+                      documentType: 'Resume',
+                      onSaveDraft: saveDraft,
+                      onDownloadPdf: () async {
+                        final cv = provider.cvData;
+                        final bytes = await PDFService.generateCV(cv);
+                        final name = cv.pdfFileName.isNotEmpty
+                            ? cv.pdfFileName
+                            : 'My_Resume';
+                        await Printing.sharePdf(
+                          bytes: bytes,
+                          filename: '$name.pdf',
+                        );
+                      },
+                    );
+                  }
+                },
+              ),
             ),
           ],
         ),
-        body: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: _buildEditorForm(),
-            ),
-            if (Responsive.isDesktop(context))
-              const VerticalDivider(width: 1),
-            if (Responsive.isDesktop(context))
-              Expanded(
-                flex: 3,
-                child: _buildLivePreview(),
-              ),
-          ],
+        body: Responsive.isDesktop(context)
+            ? ResizableSplitView(
+                left: _buildEditorForm(),
+                right: _buildLivePreview(),
+              )
+            : _buildEditorForm(),
+      ),
+    );
+  }
+
+  Widget _buildSectionCard({
+    required BuildContext context,
+    required Widget child,
+    int? dragIndex,
+    Key? key,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      key: key,
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2128) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.grey.shade800 : const Color(0xFFE4E8F0),
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: dragIndex == null
+                ? child
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ReorderableDragStartListener(
+                        index: dragIndex,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 16, left: 10),
+                          child: Icon(
+                            Icons.drag_indicator_rounded,
+                            size: 20,
+                            color: isDark
+                                ? Colors.grey.shade600
+                                : Colors.grey.shade400,
+                          ),
+                        ),
+                      ),
+                      Expanded(child: child),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildEditorForm() {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: _buildHeaderSection(),
-        ),
-        Expanded(
-          child: Selector<CVProvider, List<String>>(
-            selector: (context, provider) => List.from(provider.cvData.sectionOrder),
-            builder: (context, order, _) {
-              return ReorderableListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                buildDefaultDragHandles: false,
-                onReorder: (oldIndex, newIndex) {
-                  context.read<CVProvider>().reorderSections(oldIndex, newIndex);
-                },
-                children: [
-                  for (int i = 0; i < order.length; i++)
-                    Row(
-                      key: ValueKey(order[i]),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: const Padding(
-                            padding: EdgeInsets.only(top: 14.0, right: 8.0, left: 4.0),
-                            child: Icon(Icons.drag_handle, color: Colors.grey),
-                          ),
-                        ),
-                        Expanded(child: _buildSectionByKey(order[i])),
-                      ],
-                    ),
-                  // Section Picker at the bottom of the list
-                  Padding(
-                    key: const ValueKey('section_picker_spacer'),
-                    padding: const EdgeInsets.only(top: 16, bottom: 32),
-                    child: _buildSectionPicker(order),
-                  ),
-                ],
-              );
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      color: isDark ? const Color(0xFF14161B) : const Color(0xFFF4F6FA),
+      child: Selector<CVProvider, List<String>>(
+        selector: (context, provider) => List.from(provider.cvData.sectionOrder),
+        builder: (context, order, _) {
+          return ReorderableListView(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 32),
+            buildDefaultDragHandles: false,
+            header: _buildSectionCard(
+              context: context,
+              child: _buildHeaderSection(),
+            ),
+            onReorder: (oldIndex, newIndex) {
+              context.read<CVProvider>().reorderSections(oldIndex, newIndex);
             },
-          ),
-        ),
-      ],
+            children: [
+              for (int i = 0; i < order.length; i++)
+                _buildSectionCard(
+                  key: ValueKey(order[i]),
+                  context: context,
+                  dragIndex: i,
+                  child: _buildSectionByKey(order[i]),
+                ),
+              // Section Picker at the bottom of the list
+              Padding(
+                key: const ValueKey('section_picker_spacer'),
+                padding: const EdgeInsets.only(top: 6),
+                child: _buildSectionPicker(order),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
   Widget _buildSectionPicker(List<String> currentOrder) {
     final allPossibleSections = [
+      {'key': 'custom', 'label': 'Custom section', 'icon': Icons.add},
       {'key': 'experience', 'label': 'Experience', 'icon': Icons.work},
       {'key': 'education', 'label': 'Education', 'icon': Icons.school},
       {'key': 'skills', 'label': 'Skills', 'icon': Icons.star},
@@ -358,7 +467,6 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
       {'key': 'achievements', 'label': 'Achievements', 'icon': Icons.emoji_events_outlined},
       {'key': 'signature', 'label': 'Signature', 'icon': Icons.edit_note},
       {'key': 'footer', 'label': 'Footer', 'icon': Icons.short_text},
-      {'key': 'custom', 'label': 'Custom section', 'icon': Icons.add},
     ];
 
     // Filter out already added sections (except 'custom' which can be added multiple times)
@@ -367,46 +475,84 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
       return !currentOrder.contains(s['key']);
     }).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (available.isNotEmpty) ...[
-          const Text('Add Sections', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: available.map((s) {
-              return ActionChip(
-                avatar: Icon(s['icon'] as IconData, size: 16),
-                label: Text(s['label'] as String),
-                onPressed: () {
-                  final key = s['key'] as String;
-                  final label = s['label'] as String;
-                  
-                  if (key == 'custom') {
-                    final id = 'custom_${DateTime.now().millisecondsSinceEpoch}';
-                    context.read<CVProvider>().addCustomSection(CustomSection(id: id));
-                    return;
-                  }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = Theme.of(context).colorScheme.primary;
 
-                  // Standard sections
-                  if (['experience', 'education', 'skills', 'internships', 'projects', 'certifications', 'references'].contains(key)) {
-                    context.read<CVProvider>().addSection(key);
-                  } else {
-                    // Create as custom section with a preset title
-                    final id = 'custom_${key}_${DateTime.now().millisecondsSinceEpoch}';
-                    context.read<CVProvider>().addCustomSection(CustomSection(id: id, title: label));
-                  }
-                },
-                backgroundColor: Colors.white,
-                shape: StadiumBorder(side: BorderSide(color: Colors.grey.shade300)),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 16),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2128) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.grey.shade800 : const Color(0xFFE4E8F0),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (available.isNotEmpty) ...[
+            Row(
+              children: [
+                Icon(Icons.add_circle_outline_rounded, size: 18, color: primary),
+                const SizedBox(width: 8),
+                const Text(
+                  'Add Sections',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tap a section below to include it in your CV',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: available.map((s) {
+                return ActionChip(
+                  avatar: Icon(s['icon'] as IconData, size: 16, color: primary),
+                  label: Text(
+                    s['label'] as String,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  onPressed: () {
+                    final key = s['key'] as String;
+                    final label = s['label'] as String;
+
+                    if (key == 'custom') {
+                      final id = 'custom_${DateTime.now().millisecondsSinceEpoch}';
+                      context.read<CVProvider>().addCustomSection(CustomSection(id: id));
+                      return;
+                    }
+
+                    // Standard sections
+                    if (['experience', 'education', 'skills', 'internships', 'projects', 'certifications', 'references'].contains(key)) {
+                      context.read<CVProvider>().addSection(key);
+                    } else {
+                      // Create as custom section with a preset title
+                      final id = 'custom_${key}_${DateTime.now().millisecondsSinceEpoch}';
+                      context.read<CVProvider>().addCustomSection(CustomSection(id: id, title: label));
+                    }
+                  },
+                  backgroundColor: isDark
+                      ? const Color(0xFF262A34)
+                      : const Color(0xFFF8FAFC),
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: isDark ? Colors.grey.shade700 : const Color(0xFFDDE3EC),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -445,9 +591,13 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
         _showNameAsHeader = showName;
 
         return ExpansionTile(
-          leading: const Icon(Icons.badge),
-          title: const Text('Header'),
-          childrenPadding: const EdgeInsets.all(16),
+          leading: const Icon(Icons.badge_outlined),
+          title: const Text(
+            'Header',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
+          ),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             TextFormField(
               controller: _jobTitleCtrl,
@@ -517,7 +667,11 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
               Expanded(
                 child: Text(
                   currentTitle,
-                  style: TextStyle(color: isVisible ? null : Colors.grey),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14.5,
+                    color: isVisible ? null : Colors.grey,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -636,13 +790,14 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
         final provider = context.read<CVProvider>();
         
         return ExpansionTile(
-          leading: const Icon(Icons.person),
+          leading: const Icon(Icons.person_outline_rounded),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: _buildSectionHeader(context, titles.personalInfo, titles.showPersonalInfo, false, (val) {
             provider.updateSectionTitles(titles.copyWith(personalInfo: val));
           }, () {
             provider.updateSectionTitles(titles.copyWith(showPersonalInfo: !titles.showPersonalInfo));
           }, null),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             ..._fieldControllers.asMap().entries.map((entry) {
               final index = entry.key;
@@ -725,45 +880,68 @@ class _CVEditorScreenState extends State<CVEditorScreen> {
     if (Responsive.isMobile(context)) {
       return InkWell(
         onTap: () => _showFileNameDialog(context),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              provider.cvData.pdfFileName.isEmpty ? 'Untitled CV' : provider.cvData.pdfFileName,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.edit, size: 14, color: Colors.white70),
-          ],
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  provider.cvData.pdfFileName.isEmpty
+                      ? 'My Resume'
+                      : provider.cvData.pdfFileName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.edit_outlined, size: 15, color: Colors.white70),
+            ],
+          ),
         ),
       );
     }
 
     return Row(
       children: [
-        const Icon(Icons.description_outlined, size: 20, color: Colors.white70),
-        const SizedBox(width: 12),
+        const Icon(Icons.description_outlined, size: 19, color: Colors.white70),
+        const SizedBox(width: 10),
         SizedBox(
-          width: 300,
+          width: 280,
           child: TextField(
             controller: _pdfFileNameCtrl,
             cursorColor: Colors.white,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
             ),
             decoration: InputDecoration(
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none,
               ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.white54, width: 1.2),
+              ),
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.1),
-              hintText: 'Untitled CV',
-              hintStyle: const TextStyle(color: Colors.white70),
+              fillColor: Colors.white.withValues(alpha: 0.12),
+              suffixIcon: const Icon(Icons.edit_outlined, size: 15, color: Colors.white60),
+              suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              hintText: 'My Resume',
+              hintStyle: const TextStyle(color: Colors.white60),
             ),
           ),
         ),

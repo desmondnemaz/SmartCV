@@ -100,10 +100,21 @@ class CVProvider with ChangeNotifier {
     return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
   }
 
+  String _generateDefaultCVName() {
+    const base = 'My Resume';
+    final existing = _savedCVs.map((c) => c.pdfFileName).toSet();
+    if (!existing.contains(base)) return base;
+    int count = 2;
+    while (existing.contains('$base ($count)')) {
+      count++;
+    }
+    return '$base ($count)';
+  }
+
   void createNewCV() {
     _cvData = CVData(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      pdfFileName: 'New_CV_${DateTime.now().millisecondsSinceEpoch}',
+      pdfFileName: _generateDefaultCVName(),
     );
     _notifyAndSave();
   }

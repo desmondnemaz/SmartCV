@@ -18,7 +18,8 @@ class ExperienceSection extends StatelessWidget {
         final provider = context.read<CVProvider>();
 
         return ExpansionTile(
-          leading: const Icon(Icons.work),
+          leading: const Icon(Icons.work_outline_rounded),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: titles.experience,
             isVisibleOnCv: titles.showExperience,
@@ -28,7 +29,7 @@ class ExperienceSection extends StatelessWidget {
                 titles.copyWith(showExperience: !titles.showExperience)),
             onSectionRemoved: () => provider.removeSection('experience'),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             Column(
               children: [
@@ -104,8 +105,9 @@ class ExperienceSection extends StatelessWidget {
                           RichTextEditorField(
                             key: ValueKey('exp_$index'),
                             initialValue: exp.description,
-                            height: 120,
+                            height: 130,
                             placeholder: 'Describe your role and achievements...',
+                            modalTitle: exp.position.isNotEmpty ? exp.position : 'Experience Description',
                             onChanged: (val) {
                               exp.description = val;
                               provider.updateExperience(index, exp);

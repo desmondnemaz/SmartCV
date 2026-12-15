@@ -78,7 +78,11 @@ class ExpandableSectionTitle extends StatelessWidget {
               Expanded(
                 child: Text(
                   sectionTitle,
-                  style: TextStyle(color: isVisibleOnCv ? null : Colors.grey),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14.5,
+                    color: isVisibleOnCv ? null : Colors.grey,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -94,7 +98,8 @@ class ExpandableSectionTitle extends StatelessWidget {
           ),
         ),
         PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert),
+          icon: Icon(Icons.more_vert, size: 20, color: Colors.grey.shade600),
+          padding: EdgeInsets.zero,
           onSelected: (String selectedAction) {
             if (selectedAction == 'rename') {
               _promptRenameDialog(context);

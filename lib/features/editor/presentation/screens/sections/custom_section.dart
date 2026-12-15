@@ -21,7 +21,8 @@ class CustomSectionWidget extends StatelessWidget {
         if (section == null) return const SizedBox.shrink();
 
         return ExpansionTile(
-          leading: const Icon(Icons.dashboard_customize),
+          leading: const Icon(Icons.dashboard_customize_outlined),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: ExpandableSectionTitle(
             sectionTitle: section.title,
             isVisibleOnCv: section.isVisible,
@@ -31,7 +32,7 @@ class CustomSectionWidget extends StatelessWidget {
                 provider.updateCustomSection(id, section.copyWith(isVisible: !section.isVisible)),
             onSectionRemoved: () => provider.removeCustomSection(id),
           ),
-          childrenPadding: const EdgeInsets.all(16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
             const Text('Description',
                 style: TextStyle(fontSize: 12, color: Colors.blueGrey, fontWeight: FontWeight.bold)),
@@ -39,8 +40,9 @@ class CustomSectionWidget extends StatelessWidget {
             RichTextEditorField(
               key: ValueKey('custom_$id'),
               initialValue: section.description,
-              height: 250,
+              height: 200,
               placeholder: 'Describe this section...',
+              modalTitle: section.title,
               onChanged: (val) {
                 section.description = val;
                 provider.updateCustomSection(id, section);
