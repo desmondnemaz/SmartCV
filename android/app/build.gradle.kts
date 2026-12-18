@@ -2,9 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    // Note: AGP 9.0+ includes built-in Kotlin support.
-    // Keep id("kotlin-android") only if your Flutter/AGP setup requires it;
-    // remove it if Gradle reports a duplicate Kotlin plugin error.
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")

@@ -18,19 +18,13 @@ void main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
-  // Perform initialization while the splash screen is visible
+  // Initialize local storage before building providers; warm up PDF fonts in the background.
   try {
-    // Warm up the font cache (pre-loads BundledPoppins)
-    await PDFService.init();
-    // Initialize Hive local storage
     await PersistenceService.init();
+    PDFService.init();
   } catch (e) {
     debugPrint('Initialization error: $e');
   }
-
-  // Add a deliberate delay to ensure the splash screen is seen and 
-  // the app feels stable on entry (e.g., 2 seconds total)
-  await Future.delayed(const Duration(milliseconds: 2000));
 
   runApp(
     MultiProvider(
@@ -43,7 +37,9 @@ void main() async {
     ),
   );
 
-  FlutterNativeSplash.remove();
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    FlutterNativeSplash.remove();
+  });
 }
 
 class CustomScrollBehavior extends MaterialScrollBehavior {

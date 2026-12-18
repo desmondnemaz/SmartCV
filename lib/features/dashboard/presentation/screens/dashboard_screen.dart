@@ -50,7 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       },
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
-        appBar: !isDesktop ? AppBar(title: const Text('Dashboard')) : null,
+        appBar: !isDesktop ? AppBar(title: const Text('SmartCV ZW')) : null,
         drawer: !isDesktop ? _buildMobileDrawer(colorScheme) : null,
         bottomNavigationBar: !isDesktop ? _buildBottomNav(colorScheme) : null,
         body: Row(
@@ -127,13 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            _buildTemplatesSection(
-              context,
-              provider,
-              clProvider,
-              theme,
-              fullHeight: true,
-            ),
+            _buildQuickCreateRow(context, provider, clProvider, colorScheme),
             const SizedBox(height: 28),
             Text(
               'Recent Documents',
@@ -594,15 +588,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final clTemplates = [
       {'id': 'blank', 'name': 'Blank Letter', 'icon': Icons.add},
-      {'id': 'default', 'name': 'Simple Layout', 'icon': Icons.article},
-      {'id': 'modern', 'name': 'Modern Layout', 'icon': Icons.dashboard},
+      {'id': 'default', 'name': 'Simple', 'icon': Icons.article},
+      {'id': 'modern', 'name': 'Modern', 'icon': Icons.dashboard},
       {
         'id': 'executive',
-        'name': 'Executive Layout',
+        'name': 'Executive',
         'icon': Icons.business_center,
       },
-      {'id': 'creative', 'name': 'Creative Layout', 'icon': Icons.palette},
-      {'id': 'metro', 'name': 'Metro Layout', 'icon': Icons.grid_view},
+      {'id': 'creative', 'name': 'Creative', 'icon': Icons.palette},
+      {'id': 'metro', 'name': 'Metro', 'icon': Icons.grid_view},
     ];
 
     if (fullHeight) {
@@ -615,48 +609,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 540),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildQuickCreateCard(
-                    context: context,
-                    icon: Icons.description_outlined,
-                    title: 'Create Resume',
-                    subtitle: 'Start blank CV',
-                    accentColor: colorScheme.primary,
-                    onTap: () {
-                      provider.createNewCV();
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const CVEditorScreen()),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildQuickCreateCard(
-                    context: context,
-                    icon: Icons.mail_outline_rounded,
-                    title: 'Create Cover Letter',
-                    subtitle: 'Start blank letter',
-                    accentColor: const Color(0xFF0F766E),
-                    onTap: () {
-                      clProvider.createNewCoverLetter();
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CoverLetterEditorScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _buildQuickCreateRow(context, provider, clProvider, colorScheme),
           const SizedBox(height: 28),
           Row(
             children: [
@@ -790,6 +743,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _buildQuickCreateRow(
+    BuildContext context,
+    CVProvider provider,
+    CoverLetterProvider clProvider,
+    ColorScheme colorScheme,
+  ) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 540),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildQuickCreateCard(
+              context: context,
+              icon: Icons.description_outlined,
+              title: 'Create Resume',
+              subtitle: 'Start blank CV',
+              accentColor: colorScheme.primary,
+              onTap: () {
+                provider.createNewCV();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CVEditorScreen()),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _buildQuickCreateCard(
+              context: context,
+              icon: Icons.mail_outline_rounded,
+              title: 'Create Cover Letter',
+              subtitle: 'Start blank letter',
+              accentColor: const Color(0xFF0F766E),
+              onTap: () {
+                clProvider.createNewCoverLetter();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CoverLetterEditorScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildQuickCreateCard({
     required BuildContext context,
     required IconData icon,
@@ -836,14 +839,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
-                title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                  maxLines: 1,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 2),
               Text(
